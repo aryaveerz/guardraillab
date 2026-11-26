@@ -1,0 +1,55 @@
+# GuardrailLab Git Ignore
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+env/
+venv/
+ENV/
+build/
+dist/
+*.egg-info/
+
+# Node & Frontend
+node_modules/
+frontend/dist/
+frontend/.turbo/
+.npm
+
+# Testing & Caches
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# IDE & Editor Files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Local run outputs and logs
+*.tmp
+*.log
+.guardraillab/runs/
+runs/*.json
+runs/*.sarif
+runs/events/
+frontend/runs/
+!runs/.gitkeep
+
+# Local-only dev scripts (hygiene tools, not part of the public package)
+scripts/
