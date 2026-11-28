@@ -1,0 +1,161 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# GuardrailLab -- Docker Compose
+#
+# USAGE SCENARIOS
+# ───────────────
+# 1. Full demo (all services, one command):
+#      docker compose --profile demo up -d
+#      open http://localhost          # React dashboard
+#      open http://localhost:8080     # ShopGuard API
+#
+# 2. Run a quick CLI scan against the demo ShopGuard:
+#      docker compose --profile demo up -d shopguard
+#      docker compose run --rm guardraillab scan --demo --smoke
+#
+# 3. Workbench mode (GuardrailLab + MCP only, bring your own target):
+#      docker compose --profile workbench up -d
+#      docker compose run --rm guardraillab scan --target http://my-app.local
+#
+# 4. MCP server only (for IDE / Claude Desktop integration):
+#      docker compose --profile mcp up -d
+#      # MCP HTTP endpoint: http://localhost:8787/mcp
+#
+# ENVIRONMENT
+# ───────────
+# Copy .env.example → .env and fill in secrets before starting.
+# Services read .env automatically; never commit .env to git.
+#
+# DATA PERSISTENCE
+# ────────────────
+# runs_data named volume stores all scan artefacts.
+# It is shared between shopguard and guardraillab so both can read results.
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── ShopGuard -- sample e-commerce target API ─────────────────────────────
+  shopguard:
+    build:
+      context: .
+      target: shopguard
+      dockerfile: Dockerfile
+    image: guardraillab/shopguard:latest
+    container_name: guardraillab-shopguard
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      FLAGSMITH_SERVER_KEY: ${FLAGSMITH_SERVER_KEY:-mock_demo_offline}
+      GUARDRAILLAB_ENV: ${GUARDRAILLAB_ENV:-development}
+      GUARDRAILLAB_ADMIN_TOKEN: ${GUARDRAILLAB_ADMIN_TOKEN:-}
+    volumes:
+      - runs_data:/app/runs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    profiles:
+      - demo
+      - target
+
+  # ── GuardrailLab CLI ─────────────────────────────────────────────────────
+  #
+  # This service is designed to be run via:
+  #   docker compose run --rm guardraillab <command>
+  #
+  # It is NOT a long-running server -- it exits after the command completes.
+  # For the persistent MCP server, use the `mcp` service below.
+  #
+  guardraillab:
+    build:
+      context: .
+      target: guardraillab
+      dockerfile: Dockerfile
+    image: guardraillab/cli:latest
+    container_name: guardraillab-cli
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      FLAGSMITH_SERVER_KEY: ${FLAGSMITH_SERVER_KEY:-mock_demo_offline}
+      GUARDRAILLAB_ENV: ${GUARDRAILLAB_ENV:-development}
+      GUARDRAILLAB_MCP_TOKEN: ${GUARDRAILLAB_MCP_TOKEN:-}
+      GUARDRAILLAB_ADMIN_TOKEN: ${GUARDRAILLAB_ADMIN_TOKEN:-}
+      GUARDRAILLAB_LOG_LEVEL: ${GUARDRAILLAB_LOG_LEVEL:-INFO}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    volumes:
+      - runs_data:/app/runs
+    depends_on:
+      shopguard:
+        condition: service_healthy
+        required: false
+    profiles:
+      - demo
+      - workbench
+
+  # ── MCP HTTP server (persistent, for IDE integration) ────────────────────
+  mcp:
+    build:
+      context: .
+      target: guardraillab
+      dockerfile: Dockerfile
+    image: guardraillab/cli:latest
+    container_name: guardraillab-mcp
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      GUARDRAILLAB_ENV: ${GUARDRAILLAB_ENV:-development}
+      GUARDRAILLAB_MCP_TOKEN: ${GUARDRAILLAB_MCP_TOKEN:-}
+      GUARDRAILLAB_LOG_LEVEL: ${GUARDRAILLAB_LOG_LEVEL:-INFO}
+    volumes:
+      - runs_data:/app/runs
+    command: ["mcp", "--transport", "http", "--host", "0.0.0.0", "--port", "8787"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8787/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    profiles:
+      - demo
+      - mcp
+      - workbench
+
+  # ── Frontend React dashboard ─────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Empty VITE_TARGET_APP_URL → browser uses relative /api/ path →
+        # nginx reverse-proxies to shopguard:8080 (same-origin, no CORS needed)
+        VITE_TARGET_APP_URL: ""
+        VITE_FLAGSMITH_SERVER_KEY: ${VITE_FLAGSMITH_SERVER_KEY:-offline}
+        VITE_OPENROUTER_API_KEY: ${VITE_OPENROUTER_API_KEY:-}
+    image: guardraillab/frontend:latest
+    container_name: guardraillab-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      shopguard:
+        condition: service_healthy
+    profiles:
+      - demo
+      - ui
+
+# ── Volumes ──────────────────────────────────────────────────────────────────
+volumes:
+  # Shared persistent storage for all scan run artefacts.
+  # Both shopguard and guardraillab write/read from /app/runs inside the container.
+  runs_data:
+    driver: local
