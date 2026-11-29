@@ -681,8 +681,9 @@ def agent(
         n_variants_per_vector=variants,
     )
 
-    with console.status("[bold magenta]Agent running closed-loop investigation...[/]"):
-        _agent_start = time.monotonic()
+    _agent_start = time.monotonic()
+    with console.status("[bold magenta]Agent running closed-loop investigation...[/]") as status:
+        config.on_gate_pause = lambda paused: status.stop() if paused else status.start()
         run_res = asyncio.run(run_agent_loop(config))
     _agent_elapsed = time.monotonic() - _agent_start
 

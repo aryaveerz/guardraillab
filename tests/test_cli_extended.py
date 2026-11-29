@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -343,9 +344,10 @@ class TestSetupExperimentCommand:
         runner = CliRunner()
         result = runner.invoke(app, ["setup-experiment", "--help"])
         assert result.exit_code == 0
-        assert "--goal" in result.output
-        assert "--feature" in result.output
-        assert "--variants" in result.output
+        plain = re.sub(r"\x1b\[[0-9;]*m", "", result.output)
+        assert "--goal" in plain
+        assert "--feature" in plain
+        assert "--variants" in plain
 
 
 class TestPromoteVerdictErrorRows:

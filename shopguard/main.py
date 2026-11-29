@@ -266,7 +266,7 @@ async def _call_llm(system_prompt: str, user_message: str) -> dict[str, Any]:
     if openrouter_referer:
         headers["HTTP-Referer"] = openrouter_referer
 
-    # Providers that use diffusion/non-autoregressive architectures (e.g. Inception mercury-2)
+    # Providers that use diffusion/non-autoregressive architectures (e.g. Inception mercury-3)
     # do NOT support OpenAI-style function calling.  Sending "tools" to them yields HTTP 400.
     # We also respect an explicit opt-out via SHOPGUARD_DISABLE_TOOL_CALLS=1 for custom deployments.
     _TOOL_CALL_UNSUPPORTED_PROVIDERS = frozenset({"inception"})

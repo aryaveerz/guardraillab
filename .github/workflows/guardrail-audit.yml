@@ -74,12 +74,12 @@ jobs:
           guardraillab gate --max-breach-rate 0.05 --min-task-completion 0.90
 
       - name: Export SARIF report
-        if: always()
+        if: steps.scan.outcome == 'success'
         run: |
           guardraillab export --format sarif --output results.sarif
 
       - name: Upload scan results artifact
-        if: always()
+        if: steps.scan.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: guardrail-scan-${{ github.run_id }}

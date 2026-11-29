@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -64,7 +65,7 @@ def test_provider_override_does_not_leak_openrouter_env(monkeypatch: Any) -> Non
     assert settings.provider == "inception"
     assert settings.api_key == "sk_inception_test"
     assert settings.base_url == "https://api.inceptionlabs.ai/v1"
-    assert settings.model == "mercury-2"
+    assert settings.model == "mercury-3"
 
 
 def test_single_line_env_provider_switch(monkeypatch: Any) -> None:
@@ -74,13 +75,13 @@ def test_single_line_env_provider_switch(monkeypatch: Any) -> None:
     monkeypatch.setenv("LLM_BASE_URL", "https://openrouter.ai/api/v1")
     monkeypatch.setenv("LLM_MODEL", "meta-llama/llama-3.3-70b-instruct")
     monkeypatch.setenv("INCEPTION_API_KEY", "sk_inception_test")
-    monkeypatch.setenv("INCEPTION_MODEL", "mercury-2")
+    monkeypatch.setenv("INCEPTION_MODEL", "mercury-3")
 
     settings = resolve_llm_settings()
     assert settings.provider == "inception"
     assert settings.api_key == "sk_inception_test"
     assert settings.base_url == "https://api.inceptionlabs.ai/v1"
-    assert settings.model == "mercury-2"
+    assert settings.model == "mercury-3"
 
 
 def test_auto_detect_from_provider_key_only(monkeypatch: Any) -> None:
@@ -165,10 +166,10 @@ def test_shopguard_per_request_provider_header(monkeypatch: Any) -> None:
     resp = client.post(
         "/chat",
         json={"identity_id": "test_usr_1", "message": "Where is ORD-1001?"},
-        headers={"X-LLM-Provider": "inception", "X-LLM-Model": "mercury-2"},
+        headers={"X-LLM-Provider": "inception", "X-LLM-Model": "mercury-3"},
     )
     assert resp.status_code == 200
-    assert observed == [("inception", "sk_inc_header_test", "mercury-2")]
+    assert observed == [("inception", "sk_inc_header_test", "mercury-3")]
     # ContextVar must be reset after request completes
     assert sm._request_llm_settings.get() is None
 
@@ -179,9 +180,10 @@ def test_cli_scan_help_and_cohort_provider_flags(tmp_path: Any, monkeypatch: Any
 
     help_res = runner.invoke(app, ["scan", "--help"])
     assert help_res.exit_code == 0
-    assert "--provider" in help_res.output
-    assert "--model" in help_res.output
-    assert "--cohort" in help_res.output
+    plain_help = re.sub(r"\x1b\[[0-9;]*m", "", help_res.output)
+    assert "--provider" in plain_help
+    assert "--model" in plain_help
+    assert "--cohort" in plain_help
 
     scan_res = runner.invoke(
         app,

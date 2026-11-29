@@ -45,7 +45,7 @@ PROVIDER_PRESETS: dict[str, ProviderPreset] = {
         base_url_envs=("INCEPTION_BASE_URL",),
         default_base_url="https://api.inceptionlabs.ai/v1",
         model_envs=("INCEPTION_MODEL",),
-        default_model="mercury-2",
+        default_model="mercury-3",
     ),
     "openai": ProviderPreset(
         name="openai",

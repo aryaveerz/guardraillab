@@ -53,3 +53,4 @@ frontend/runs/
 
 # Local-only dev scripts (hygiene tools, not part of the public package)
 scripts/
+.cursor/
