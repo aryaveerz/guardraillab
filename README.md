@@ -6,7 +6,7 @@ Every team shipping an LLM agent runs into that trade-off, and most teams still 
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 [![Flagsmith](https://img.shields.io/badge/flagsmith-remote%20evaluation-9b59b6.svg)](guardraillab/flags.py)
-[![MCP](https://img.shields.io/badge/MCP-2025--03--26-orange.svg)](guardraillab/mcp/)
+[![MCP](https://img.shields.io/badge/MCP-11%20tools-orange.svg)](guardraillab/mcp/)
 
 ---
 
